@@ -166,6 +166,20 @@ python -m mlx_lm fuse \
   --adapter-path "$ADAPTER_PATH" \
   --save-path "$FUSED_PATH"
 
+# Make the training system prompt the chat template's default, so callers that send only a
+# user message (e.g. Hugging Face's generic MLX snippet) get the prompt the model was trained on.
+if [[ -f "$FUSED_PATH/chat_template.jinja" ]]; then
+  python - "$FUSED_PATH/chat_template.jinja" <<'PY'
+import sys
+from pathlib import Path
+from common import SYSTEM_PROMPT
+p = Path(sys.argv[1])
+s = p.read_text(encoding="utf-8")
+p.write_text(s.replace("You are Qwen, created by Alibaba Cloud. You are a helpful assistant.", SYSTEM_PROMPT),
+             encoding="utf-8")
+PY
+fi
+
 # Ship the speculative-decoding draft lexicon with the model so the folder is self-contained.
 if [[ -f "$DATA_DIR/draft_lexicon.json" ]]; then
   cp "$DATA_DIR/draft_lexicon.json" "$FUSED_PATH/draft_lexicon.json"
