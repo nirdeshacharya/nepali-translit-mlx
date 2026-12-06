@@ -11,7 +11,9 @@ maile astinai achi khako bhaneko talai maile birseko chaina bujhis ma talai chod
 Everything ran on one **MacBook Pro M4, 16 GB**, with [MLX](https://github.com/ml-explore/mlx) and
 `mlx-lm` 0.32 (LoRA fine-tuning, then fusing the adapter into a standalone 4-bit model).
 
-The trained model is on Hugging Face: [nirdeshacharya/nepali-translit-0.5b-mlx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-mlx).
+The trained model is on Hugging Face: [nirdeshacharya/nepali-translit-0.5b-mlx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-mlx)
+(4-bit MLX, Apple Silicon) and [nirdeshacharya/nepali-translit-0.5b](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b)
+(standard bf16 weights for PyTorch, any platform).
 
 ## TL;DR
 
@@ -40,6 +42,7 @@ Latency is the median over an 11-sentence benchmark, after warm-up, with specula
 | v2: Qwen2.5-0.5B | + Aksharantar real spellings, slang seeds | 18.6% | 32/198 | 72 ms | ~400 MB | 276 MB |
 | v3: Qwen2.5-0.5B | + 2.2 k chat words, 480 chat messages | 13.1% | 55/198 | 58 ms | ~400 MB | 277 MB |
 | **v4: Qwen2.5-0.5B** | + 2.7 k chat messages, 32 k rows, 3 000 updates | **7.0%** | **88/198** | 73 ms | 394 MB | 277 MB |
+| v4, fused at bf16 instead of 4-bit | same as v4 | **5.9%** | **92/198** | ~440 ms on M4 CPU (PyTorch) | | 988 MB |
 | Gemma 3 270M (QAT 4-bit) | same as v4 | 14.8% | 55/198 | **31 ms** | 322 MB | 266 MB |
 | Gemma 3 1B (QAT 4-bit) | same as v4 | 8.3% | 76/198 | 79 ms | 830 MB | 731 MB |
 
@@ -117,7 +120,17 @@ Sub-60 ms holds for short chat lines; a 150-token paragraph takes ~220 ms.
   **4 × 4** fixed it, and LR 1e-4 drifted upward, so it was finished at **5e-5**.
 - A NaN check before fusing (`train_and_fuse.sh`) prevents shipping a broken model.
 
-### 5. A correction loop beats chasing the last errors in training
+### 5. Re-quantising after fusing costs accuracy
+
+`mlx_lm fuse` on a 4-bit base merges the LoRA update into the weights and rounds the result back
+to 4 bits, which also rounds the learned change. Fusing the same v4 adapter with `--dequantize`
+(bf16 weights, 988 MB) scored **5.9% CER and 92/198 exact versus 7.0% and 88/198** for the 4-bit
+fused model. The 4-bit model stays the default on the Mac for speed and memory; on other platforms
+the bf16 version is both portable and more accurate. Keeping the adapter unfused at inference
+(`mlx_lm.load(base, adapter_path=...)`) would probably recover most of this on MLX too, at some
+speed cost; we did not measure it.
+
+### 6. A correction loop beats chasing the last errors in training
 
 The web page lets the user edit a wrong output and press **Save fix**. Word-level fixes apply
 instantly (`data/word_overrides.txt`) when the alignment is certain; whole corrected messages go to

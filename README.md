@@ -27,6 +27,11 @@ Skip training and run:
 python server.py --model nirdeshacharya/nepali-translit-0.5b-mlx
 ```
 
+Not on a Mac? Use the standard-weights version,
+[nirdeshacharya/nepali-translit-0.5b](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b),
+with PyTorch. `space/app.py` is a small web demo for it that runs on any computer's CPU:
+`pip install -r space/requirements.txt gradio`, then `python space/app.py`.
+
 ## Requirements
 
 - Apple Silicon Mac (M1 or later), macOS 14+
