@@ -1,6 +1,6 @@
 ---
 title: Nepalish to Devanagari
-emoji: 🇳🇵
+emoji: 🔤
 colorFrom: red
 colorTo: blue
 sdk: gradio

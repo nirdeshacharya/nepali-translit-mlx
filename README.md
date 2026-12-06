@@ -18,6 +18,9 @@ re-create them.
 
 ## Just want to use it?
 
+**Try it in your browser, no install:** [nirdeshacharya/nepalish-to-devanagari](https://huggingface.co/spaces/nirdeshacharya/nepalish-to-devanagari) (the model runs on your own
+device; ~450 MB download on the first visit).
+
 The trained model (v4) is on Hugging Face:
 [nirdeshacharya/nepali-translit-0.5b-mlx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-mlx).
 Skip training and run:
@@ -82,6 +85,7 @@ curl -s localhost:8765/transliterate -H 'Content-Type: application/json' -d '{"t
 | `macos_shortcut.sh` | Hotkey glue: Automator / Raycast / Karabiner / Shortcuts |
 | `eval.py` | Scores model folders on the held-out chat messages (the FINDINGS.md test set) |
 | `chat_data/` | Chat words and messages used for v3/v4 training and the test set |
+| `web/` | The browser demo (`index.html`) and `export_onnx.py`, which builds its ONNX model |
 | `tunnel.sh` | Share the server over HTTPS (free Cloudflare quick tunnel) with an access key |
 
 ## 1. Dataset (`generate_dataset.py`)

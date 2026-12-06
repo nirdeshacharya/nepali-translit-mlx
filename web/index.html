@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nepalish → देवनागरी (runs in your browser)</title>
+<style>
+  :root { color-scheme: light dark; --line: #8885; --accent: #c2410c; }
+  body { font: 17px/1.5 -apple-system, system-ui, "Noto Sans Devanagari", sans-serif; max-width: 680px; margin: 0 auto; padding: 18px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 14px; opacity: .8; font-size: 15px; }
+  textarea, #out { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 10px; min-height: 96px; }
+  #out { min-height: 70px; white-space: pre-wrap; font-size: 20px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  #status, #stats { font-size: 14px; opacity: .75; }
+  progress { width: 100%; height: 10px; }
+  .ex { font-size: 14px; padding: 4px 10px; }
+  footer { margin-top: 24px; font-size: 13px; opacity: .7; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<h1>Nepalish → देवनागरी</h1>
+<p class="lead">Type Nepali the way you text it (<code>k cha</code>, <code>xa</code>, <code>bhayo</code>, English words…).
+A small AI model runs <b>entirely in your browser</b>: nothing you type leaves your device.
+The first visit downloads the model (~450 MB) once.</p>
+
+<div id="loadbox">
+  <progress id="prog" max="1" value="0"></progress>
+  <div id="status">Starting…</div>
+</div>
+
+<textarea id="in" placeholder="k cha bro, bhat khayau?" disabled></textarea>
+<div class="row">
+  <button id="go" class="primary" disabled>Convert</button>
+  <label><input type="checkbox" id="auto" checked> convert as I type</label>
+</div>
+<div id="out" aria-live="polite"></div>
+<div class="row">
+  <button id="copy" disabled>Copy</button>
+  <span id="stats"></span>
+</div>
+<div class="row" id="examples"></div>
+
+<footer>
+  Model: <a href="https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-onnx">nepali-translit-0.5b-onnx</a>
+  (Qwen2.5-0.5B fine-tune, 4-bit) · Code &amp; findings:
+  <a href="https://github.com/nirdeshacharya/nepali-translit-mlx">GitHub</a> ·
+  Runs with ONNX Runtime Web (<span id="backend">…</span>)
+</footer>
+
+<script type="module">
+import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
+import { AutoTokenizer, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+
+// ?host=<url> loads the model files from a server laid out like huggingface.co (local testing).
+const params = new URLSearchParams(location.search);
+const MODEL_ID = "nirdeshacharya/nepali-translit-0.5b-onnx";
+const HOST = (params.get("host") || "https://huggingface.co").replace(/\/$/, "") + "/";
+const BASE = `${HOST}${MODEL_ID}/resolve/main`;
+const ONNX_FILE = "onnx/model_q4e8.onnx";  // 4-bit layers, 8-bit embeddings: runs on WebGPU and WebAssembly
+const CACHE = "nepali-translit-v1";
+const LAYERS = 24, KV_HEADS = 2, HEAD_DIM = 64, DRAFT_K = 10, LONG_LINE_WORDS = 12;
+
+const $ = (id) => document.getElementById(id);
+const setStatus = (t) => { $("status").textContent = t; };
+
+// ---------- text helpers (ports of common.py / server.py) ----------
+function normalizeRoman(text) {
+  return text.normalize("NFKC").replace(/…/g, "...").replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+function splitLongLine(line) {
+  if (line.split(" ").length <= LONG_LINE_WORDS) return [line];
+  const chunks = [];
+  for (let piece of line.split(/(?<=[?!.])\s+/)) {
+    piece = piece.trim();
+    if (!piece) continue;
+    if (chunks.length && chunks[chunks.length - 1].split(" ").length < 4) chunks[chunks.length - 1] += " " + piece;
+    else chunks.push(piece);
+  }
+  return chunks.length ? chunks : [line];
+}
+let lexicon = {};
+function buildDraft(roman) {
+  const parts = [];
+  for (const tok of roman.split(" ")) {
+    const m = tok.match(/^(.*?)([?!,.]*)$/);
+    const core = m ? m[1] : tok, punct = m ? m[2] : "";
+    let dev = lexicon[core] || "";
+    if (punct.startsWith("...")) dev += "...";
+    else if (punct.includes("?")) dev += "?";
+    else if (punct.includes("!")) dev += "!";
+    else if (punct.includes(".")) dev += "।";
+    else if (punct.includes(",")) dev += ",";
+    if (dev) parts.push(dev);
+  }
+  return parts.join(" ");
+}
+
+// ---------- download with progress + Cache API ----------
+async function fetchCached(url, onProgress) {
+  const cache = "caches" in self ? await caches.open(CACHE) : null;
+  const hit = cache && await cache.match(url);
+  if (hit) { onProgress?.(1); return hit.arrayBuffer(); }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`download failed (${res.status}) for ${url}`);
+  const total = +res.headers.get("content-length") || 0;
+  const reader = res.body.getReader();
+  const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    if (total) onProgress?.(got / total, got);
+  }
+  const buf = new Uint8Array(got); let o = 0;
+  for (const c of chunks) { buf.set(c, o); o += c.length; }
+  if (cache) { try { await cache.put(url, new Response(buf)); } catch (e) { console.warn("cache put failed", e); } }
+  return buf.buffer;
+}
+
+// ---------- model ----------
+let session, tokenizer, eos;
+function emptyPast() {
+  const past = [];
+  for (let i = 0; i < LAYERS; i++) {
+    const z = () => new ort.Tensor("float32", new Float32Array(0), [1, KV_HEADS, 0, HEAD_DIM]);
+    past.push([z(), z()]);
+  }
+  return past;
+}
+async function forward(ids, past, pos0) {
+  const n = ids.length, total = pos0 + n;
+  const feeds = {
+    input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, n]),
+    attention_mask: new ort.Tensor("int64", new BigInt64Array(total).fill(1n), [1, total]),
+    position_ids: new ort.Tensor("int64", BigInt64Array.from({ length: n }, (_, i) => BigInt(pos0 + i)), [1, n]),
+  };
+  for (let i = 0; i < LAYERS; i++) {
+    feeds[`past_key_values.${i}.key`] = past[i][0];
+    feeds[`past_key_values.${i}.value`] = past[i][1];
+  }
+  const out = await session.run(feeds);
+  const logits = out.logits, vocab = logits.dims[2];
+  const data = await logits.getData();
+  const argmax = [];
+  for (let t = 0; t < n; t++) {
+    let best = 0, bv = -Infinity;
+    for (let v = 0, o = t * vocab; v < vocab; v++) if (data[o + v] > bv) { bv = data[o + v]; best = v; }
+    argmax.push(best);
+  }
+  const present = [];
+  for (let i = 0; i < LAYERS; i++) present.push([out[`present.${i}.key`], out[`present.${i}.value`]]);
+  return { argmax, present };
+}
+async function cropPast(past, keep) {
+  // Keep the first `keep` positions of every [1, heads, seq, dim] cache tensor.
+  const res = [];
+  for (const pair of past) {
+    const cropped = [];
+    for (const t of pair) {
+      const seq = t.dims[2], src = await t.getData(), dst = new Float32Array(KV_HEADS * keep * HEAD_DIM);
+      for (let h = 0; h < KV_HEADS; h++) dst.set(src.subarray(h * seq * HEAD_DIM, h * seq * HEAD_DIM + keep * HEAD_DIM), h * keep * HEAD_DIM);
+      cropped.push(new ort.Tensor("float32", dst, [1, KV_HEADS, keep, HEAD_DIM]));
+    }
+    res.push(cropped);
+  }
+  return res;
+}
+function propose(out, draft, hint) {
+  for (const n of [3, 2, 1]) {
+    if (out.length < n) continue;
+    const pat = out.slice(-n);
+    for (const start of [hint, 0]) {
+      for (let i = start; i < draft.length - n; i++) {
+        let ok = true;
+        for (let j = 0; j < n; j++) if (draft[i + j] !== pat[j]) { ok = false; break; }
+        if (ok) return [draft.slice(i + n, i + n + DRAFT_K), i + n];
+      }
+    }
+  }
+  return [[], hint];
+}
+async function generateLine(line) {
+  const prompt = tokenizer.apply_chat_template([{ role: "user", content: line }],
+    { add_generation_prompt: true, tokenize: false });
+  const ids = tokenizer.encode(prompt, { add_special_tokens: false });
+  const draft = tokenizer.encode(buildDraft(line), { add_special_tokens: false });
+  const maxTokens = Math.min(768, 3 * line.length + 16);
+  let { argmax, present } = await forward(ids, emptyPast(), 0);
+  let past = present, pos = ids.length, tok = argmax[argmax.length - 1], hint = 0, passes = 1;
+  const out = [];
+  while (out.length < maxTokens && !eos.has(tok)) {
+    out.push(tok);
+    let proposal; [proposal, hint] = propose(out, draft, hint);
+    proposal = proposal.slice(0, Math.max(0, maxTokens - out.length));
+    ({ argmax, present } = await forward([tok, ...proposal], past, pos));
+    passes++;
+    let a = 0;
+    while (a < proposal.length && argmax[a] === proposal[a] && !eos.has(proposal[a])) a++;
+    out.push(...proposal.slice(0, a));
+    pos += 1 + a;
+    past = a < proposal.length ? await cropPast(present, pos) : present;
+    tok = argmax[a];
+  }
+  const text = tokenizer.decode(out, { skip_special_tokens: true }).split("\n")[0].trim();
+  return { text, tokens: out.length, passes };
+}
+
+let busy = false, pending = null;
+async function convert() {
+  const text = $("in").value.slice(0, 1000);
+  if (busy) { pending = text; return; }
+  busy = true;
+  try {
+    const t0 = performance.now(); let tokens = 0, passes = 0;
+    const lines = [];
+    for (const raw of text.split("\n")) {
+      const line = normalizeRoman(raw);
+      if (!line) { lines.push(""); continue; }
+      const pieces = [];
+      for (const chunk of splitLongLine(line)) {
+        const r = await generateLine(chunk);
+        pieces.push(r.text); tokens += r.tokens; passes += r.passes;
+      }
+      lines.push(pieces.join(" "));
+    }
+    $("out").textContent = lines.join("\n");
+    $("copy").disabled = !$("out").textContent;
+    if (tokens) $("stats").textContent = `${Math.round(performance.now() - t0)} ms · ${tokens} tokens in ${passes} passes`;
+  } catch (e) {
+    console.error(e); $("stats").textContent = "Error: " + e.message;
+  } finally {
+    busy = false;
+    if (pending !== null && pending !== text) { pending = null; convert(); } else pending = null;
+  }
+}
+
+async function main() {
+  try {
+    setStatus("Loading tokenizer…");
+    env.allowLocalModels = false;
+    env.remoteHost = HOST;
+    tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
+    eos = new Set(["<|im_end|>", "<|endoftext|>"].map((t) => tokenizer.encode(t, { add_special_tokens: false })[0]));
+    lexicon = JSON.parse(new TextDecoder().decode(await fetchCached(`${BASE}/draft_lexicon.json`)));
+
+    setStatus("Downloading model…");
+    const buf = await fetchCached(`${BASE}/${ONNX_FILE}`, (f, got) => {
+      $("prog").value = f;
+      setStatus(got ? `Downloading model… ${Math.round(got / 1e6)} MB (${Math.round(f * 100)}%), only on the first visit` : "Loading model from cache…");
+    });
+    setStatus("Starting the model…");
+    const want = params.get("ep");
+    const eps = want ? [want] : ("gpu" in navigator ? ["webgpu", "wasm"] : ["wasm"]);
+    let lastErr;
+    for (const ep of eps) {
+      try {
+        session = await ort.InferenceSession.create(buf, { executionProviders: [ep], graphOptimizationLevel: "all" });
+        $("backend").textContent = ep === "webgpu" ? "WebGPU" : "WebAssembly";
+        break;
+      } catch (e) { lastErr = e; console.warn(ep, "failed:", e); }
+    }
+    if (!session) throw lastErr;
+    await generateLine("k cha");  // warm-up
+    $("loadbox").hidden = true;
+    for (const id of ["in", "go"]) $(id).disabled = false;
+    $("in").focus();
+  } catch (e) {
+    console.error(e);
+    setStatus("Could not start: " + e.message + ". Try a recent Chrome, Edge or Safari on a computer.");
+  }
+}
+
+let timer;
+$("in").addEventListener("input", () => { if ($("auto").checked) { clearTimeout(timer); timer = setTimeout(convert, 400); } });
+$("go").addEventListener("click", convert);
+$("copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("out").textContent);
+  $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1200);
+});
+for (const ex of ["oe bhai k gardai? bhat khais ta?", "timiharu kata ho aile", "usle rato saya kinyo re",
+                  "bro recharge garde na, data sakiyo", "aama le khana khanu bhayo? ma ali dhilo aauchu"]) {
+  const b = document.createElement("button"); b.className = "ex"; b.textContent = ex;
+  b.onclick = () => { if (!session) return; $("in").value = ex; convert(); };
+  $("examples").append(b);
+}
+main();
+</script>
+</body>
+</html>

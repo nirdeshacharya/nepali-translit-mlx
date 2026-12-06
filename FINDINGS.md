@@ -13,7 +13,8 @@ Everything ran on one **MacBook Pro M4, 16 GB**, with [MLX](https://github.com/m
 
 The trained model is on Hugging Face: [nirdeshacharya/nepali-translit-0.5b-mlx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-mlx)
 (4-bit MLX, Apple Silicon) and [nirdeshacharya/nepali-translit-0.5b](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b)
-(standard bf16 weights for PyTorch, any platform).
+(standard bf16 weights for PyTorch, any platform), and [nirdeshacharya/nepali-translit-0.5b-onnx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-onnx)
+(for browsers). **Live demo, running in your browser:** <https://huggingface.co/spaces/nirdeshacharya/nepalish-to-devanagari>.
 
 ## TL;DR
 
@@ -43,6 +44,7 @@ Latency is the median over an 11-sentence benchmark, after warm-up, with specula
 | v3: Qwen2.5-0.5B | + 2.2 k chat words, 480 chat messages | 13.1% | 55/198 | 58 ms | ~400 MB | 277 MB |
 | **v4: Qwen2.5-0.5B** | + 2.7 k chat messages, 32 k rows, 3 000 updates | **7.0%** | **88/198** | 73 ms | 394 MB | 277 MB |
 | v4, fused at bf16 instead of 4-bit | same as v4 | **5.9%** | **92/198** | ~440 ms on M4 CPU (PyTorch) | | 988 MB |
+| v4, ONNX for browsers (4-bit weights, 8-bit embedding) | same as v4 | 6.8% | 88/198 | ~0.6–0.9 s WebGPU, ~2.5 s WASM (M4) | | 447 MB |
 | Gemma 3 270M (QAT 4-bit) | same as v4 | 14.8% | 55/198 | **31 ms** | 322 MB | 266 MB |
 | Gemma 3 1B (QAT 4-bit) | same as v4 | 8.3% | 76/198 | 79 ms | 830 MB | 731 MB |
 
