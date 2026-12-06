@@ -69,17 +69,24 @@ curl -s localhost:8765/transliterate -H 'Content-Type: application/json' -d '{"t
 
 Sources:
 
-1. **257 curated conversational seed sentences**: greetings, money/eSewa/Khalti talk, college,
+1. **342 curated conversational seed sentences**: greetings, money/eSewa/Khalti talk, college,
    office, food, festivals, arguments, phone/internet slang. They include deliberate
    ambiguity pairs: `सय` vs `साया` (both typed *saya*), `हो` vs `हौ` (*ho*), `के` vs `क` (*k*),
    `त` particle vs `ट` words (*ta*/*tikat*).
-2. **A 322-entry lexicon** of how people actually type words: particles (`ta re hai la ni po hagi`),
+2. **A 365-entry lexicon** of how people actually type words: particles (`ta re hai la ni po hagi`),
    pronouns (`ma, ta, timi, tapai`), contractions (`handinchu, khais, gardai, parni, kaile, aile`),
    loanwords (`esewa, mobile, bike, office, plan, wifi, balance`), and multiple spellings for each
    (`छ → cha / chha / xa / 6`).
 3. **Nepali Wikipedia** (`wikimedia/wikipedia`, config `20231101.ne`), streamed from Hugging Face.
    The generator keeps 9 000 clean, digit-free sentences of 3–16 words and caches them in
    `data/corpus_ne.txt`. If the download fails, it continues with seed + lexicon data only.
+4. **AI4Bharat Aksharantar** (Nepali, CC BY 4.0): real human romanisations of ~2.4 M words,
+   downloaded automatically (`nep.zip`, ~70 MB) into `data/aksharantar/`. Spellings that clash
+   with the curated chat lexicon are skipped. `--no-aksharantar` turns it off.
+5. **Optional chat data in `data/gemini/`** (`words_*.txt`, `sents_*.txt`; the format is in
+   [FINDINGS.md](FINDINGS.md)). This was the biggest accuracy gain, but the files are not in this
+   repository. Without them the generator still runs and gives roughly v2 quality.
+6. **Your saved fixes** (`data/corrections.txt`, `data/word_overrides.txt`, see section 6).
 
 **Noisy reverse transliterator.** The generator romanises each Devanagari sentence with a randomly
 sampled *typing style* that stays consistent within one message:
@@ -95,9 +102,12 @@ sampled *typing style* that stays consistent within one message:
 | punctuation | kept, partly kept or dropped. `।` → `.`/`..`; the model learns to restore it |
 | baseline | ~15 % of styles route some words through `indic-transliteration` (ITRANS, flattened) |
 
-The mix is about 45 % seed sentences, 20 % multi-sentence chat bursts (2–5 seeds joined), 10 % bare
-words and phrases, and 25 % Wikipedia. Validation uses held-out Wikipedia sentences and never
-repeats an exact training pair.
+Rows are sampled by weight (`build_split`): seed sentences 0.45 (Gemini chat sentences join the
+seeds), chat bursts of 2–5 seeds 0.20, Wikipedia 0.25 (`--corpus-ratio`), Gemini messages with
+their own romanisation 0.12 (`--gem-ratio`), Aksharantar words 0.10 (`--aksh-ratio`), lexicon
+words and phrases 0.08, and saved corrections 0.04 (`--fix-ratio`). Kinds with no data drop out.
+Validation uses held-out Wikipedia sentences and Gemini messages (a stable hash keeps 1 in 10 out
+of training) and never repeats an exact training pair.
 
 The generator also writes `data/draft_lexicon.json`. It maps about 4 600 Roman words to Devanagari
 words, learned from word-aligned training pairs. The server uses it for speculative decoding
@@ -121,8 +131,8 @@ Override any of these with environment variables, e.g. `ITERS=3000 LORA_RANK=32 
 `SKIP_TRAIN=1` re-fuses an existing adapter. If training is interrupted, continue from the last
 checkpoint (saved every 300 updates) with
 `RESUME_ADAPTER=adapters/nepali-translit/0000300_adapters.safetensors ITERS=1200 ./train_and_fuse.sh`
-(a resume restarts the optimizer, so it defaults to LR 1e-4 with a 100-update warmup; the script
-refuses to fuse an adapter that contains NaN).
+(a resume restarts the optimizer, so it warms up again over 100 updates; lower `LEARNING_RATE` if
+the loss drifts upward. The script refuses to fuse an adapter that contains NaN).
 On an 8 GB Mac add `GRAD_CHECKPOINT=1`. On an M4 (16 GB), training takes about 1.75 h.
 
 `mlx_lm fuse` merges the adapter and keeps the 4-bit quantisation, so
@@ -147,7 +157,9 @@ python server.py --text "aile kata xau?"  # one-off conversion
 |---|---|---|
 | `POST /transliterate` | `{"text": "..."}` | `{"nepali", "latency_ms", "prompt_tokens", "generation_tokens", "forward_passes", "cached"}` |
 | `POST /transliterate/plain` | raw UTF-8 text | raw UTF-8 Devanagari (header `X-Latency-Ms`) |
-| `GET /health` | – | `{"status": "ok"}` once warm |
+| `POST /correct` | `{"roman", "model", "fixed"}` | `{"saved", "learned"}` (see section 6) |
+| `GET /` | – | the web page |
+| `GET /health` | – | `{"status": "ok", "remote_key": true/false}` once warm |
 
 Multi-line input is converted line by line, and line breaks are kept.
 
@@ -204,7 +216,6 @@ character error rate of 8.8% vs 14.5% for v2, with 14/48 exact matches vs 6/48. 
 `khatey` → खाते (v2: खटेय), `gako` → गएको, `choti` → चोटि. On the 11-sentence benchmark v3 is
 faster (median 58 ms, 6/11 under 60 ms) but slips on two ambiguity cases v2 got right
 (`timiharu … ho` → हो instead of हौ, and `rato saya` → सय instead of साया), so exact match is 8/11.
-v1 and v2 stay in `models/nepali-translit-0.5b-v1` and `-v2`; use `--model` to switch back.
 
 **v4 (current): 2,716 Gemini chat messages, corrections support, 3000 updates on 32 k rows.**
 On 198 held-out chat messages from the newer Gemini batches (no model saw them), v4 has a character
@@ -213,7 +224,7 @@ slips (`timiharu … ho` → हौ, `rato saya` → साया) and English w
 `deadline` → डेडलाइन, `screenshot` → स्क्रिनसट, `pubg` → पब्जी). On the 11-sentence benchmark it
 scores 5/11 exact: most misses are spacing conventions (`बस्नु पर्ने`, `आउँदै छु`), but it also
 garbles one rare word (`barasinghe` → बार्सिङ्गे) and produced `तँसालाई` once for `talai saya`.
-Median latency 73 ms. Earlier versions stay in `models/nepali-translit-0.5b-v1` … `-v3`.
+Median latency 73 ms.
 
 **Experiment: Gemma 3 270M (QAT 4-bit) instead of Qwen.** Gemma's tokenizer needs 2.6× fewer tokens
 for Devanagari (2.7 characters per token vs 1.0), so it is fast: median 31 ms, 9/11 benchmark
@@ -222,9 +233,8 @@ messages its error rate was 14.8% (55/198 exact) vs 7.0% (88/198) for v4, and it
 Latin letters in the output. Gemma 3 1B (QAT 4-bit) did better but still not better than v4: 8.3% error rate (76/198 exact),
 median 79 ms, 830 MB peak, 731 MB on disk, and it needed batch 4 × 4 (batch 8 ran out of GPU
 memory on 16 GB because of its 262 k-token vocabulary) and LR 5e-5 (1e-4 drifted upward).
-v4 (Qwen) stays the default; the Gemma models are in `models/gemma3-1b-translit` and
-`models/gemma3-270m-translit` (`python server.py --model models/gemma3-270m-translit`). To train a
-different base model: `BASE_MODEL=… NUM_LAYERS=<blocks> ADAPTER_PATH=… FUSED_PATH=… ./train_and_fuse.sh`.
+v4 (Qwen) stays the default. Any fused model folder works with `python server.py --model <folder>`.
+To train a different base model: `BASE_MODEL=… NUM_LAYERS=<blocks> ADAPTER_PATH=… FUSED_PATH=… ./train_and_fuse.sh`.
 
 Sub-60 ms holds for short messages. Each forward pass of the 4-bit model has a fixed cost, so
 total time still grows with the length of the message.
@@ -340,9 +350,11 @@ link on your phone: the page stores the key, converts as you type and has a Copy
 
 In the web page, tap the result, correct the wrong word(s), and press **Save fix**.
 
-- **Instant:** when the romanised message and your fix have the same number of words, every
-  changed word is saved to `data/word_overrides.txt` (`roman | देवनागरी`) and applied from then on,
-  in every sentence, with no retraining. You can edit that file by hand (restart the server to reload).
+- **Instant:** when the romanised message, the model's output and your fix all have the same
+  number of words, each word you changed is saved to `data/word_overrides.txt` (`roman | देवनागरी`)
+  and applied from then on, in every sentence, with no retraining. Words whose meaning depends on
+  context (`ma`, `ho`, `saya`, `pani`, `k`, `ta` …) are never pinned this way; they only go to
+  training. You can edit the file by hand (restart the server to reload).
 - **Next training run:** the whole corrected message goes to `data/corrections.txt`
   (`roman ||| देवनागरी`). `generate_dataset.py` gives these extra weight (`--fix-ratio`), and word
   overrides become the preferred spelling of their word.

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# LoRA fine-tune Qwen2.5-0.5B-Instruct-4bit on data/{train,valid}.jsonl, then fuse
-# the adapter into a standalone model at models/nepali-translit-0.5b.
+# LoRA fine-tune Qwen2.5-0.5B-Instruct-4bit (or BASE_MODEL) on data/{train,valid}.jsonl, then
+# fuse the adapter into a standalone model at models/nepali-translit-0.5b (or FUSED_PATH).
 #
 # Every knob can be overridden from the environment, e.g.:
 #   ITERS=3000 LORA_RANK=32 ./train_and_fuse.sh
 #   SKIP_TRAIN=1 ./train_and_fuse.sh      # only re-fuse an existing adapter
 #   RESUME_ADAPTER=adapters/nepali-translit/0000300_adapters.safetensors ITERS=1200 ./train_and_fuse.sh
 #                                         # continue an interrupted run from a checkpoint
-#                                         # (the optimizer restarts, so LR defaults to 1e-4 with a 100-update warmup)
+#                                         # (the optimizer restarts, so it warms up again over 100 updates)
 #   GRAD_CHECKPOINT=1 ./train_and_fuse.sh # lowest memory (8 GB Macs), ~30% slower
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -25,6 +25,7 @@ FUSED_PATH="${FUSED_PATH:-models/nepali-translit-0.5b}"
 # Hyperparameters for a short seq2seq mapping task.
 # ITERS counts optimizer updates. Effective batch = BATCH_SIZE x GRAD_ACCUM = 16, so
 # 24k rows = 1500 updates per epoch and 2200 updates is ~1.5 epochs (~1.75 h on an M4).
+# v4 used 32k rows and ITERS=3000.
 # Micro-batches of 8 keep peak GPU memory well under what a 16 GB Mac can spare
 # (batch 16 hit a Metal out-of-memory error on an M4/16 GB).
 ITERS="${ITERS:-2200}"
@@ -33,14 +34,14 @@ GRAD_ACCUM="${GRAD_ACCUM:-2}"
 GRAD_CHECKPOINT="${GRAD_CHECKPOINT:-0}"
 RESUME_ADAPTER="${RESUME_ADAPTER:-}"
 NUM_LAYERS="${NUM_LAYERS:-24}"          # Qwen2.5-0.5B has 24 blocks: adapt all of them (char-level task).
-# A resumed run starts with a fresh AdamW state; a full-size LR with a short warmup
-# makes its first updates large enough to wreck a trained adapter (loss -> NaN).
+LEARNING_RATE="${LEARNING_RATE:-1e-4}"  # 2e-4 diverged to NaN on the 24k Aksharantar mix
+# A resumed run starts with a fresh AdamW state, so it warms up again (shorter, since the
+# adapter is already trained). Lower LEARNING_RATE (e.g. 5e-5) if a resume drifts upward.
 if [[ -n "${RESUME_ADAPTER:-}" ]]; then
-  LEARNING_RATE="${LEARNING_RATE:-1e-4}"
+  WARMUP="${WARMUP:-100}"
 else
-  LEARNING_RATE="${LEARNING_RATE:-1e-4}"  # 2e-4 diverged to NaN on the 24k Aksharantar mix
+  WARMUP="${WARMUP:-200}"
 fi
-WARMUP="${WARMUP:-200}"
 LORA_RANK="${LORA_RANK:-16}"
 LORA_SCALE="${LORA_SCALE:-20.0}"
 LORA_DROPOUT="${LORA_DROPOUT:-0.05}"

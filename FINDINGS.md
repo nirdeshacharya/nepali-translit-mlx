@@ -55,7 +55,7 @@ Examples on words the earlier versions got wrong (v4 output):
 
 ### 1. Realistic chat data is the biggest lever
 
-- **v1** used ~340 hand-written seed sentences and Nepali Wikipedia text, romanised by a rule-based
+- **v1** used a few hundred hand-written seed sentences and Nepali Wikipedia text, romanised by a rule-based
   "noisy romaniser" (random `chh/ch/x`, `aa/a`, `w/b/v`, dropped schwas, glued particles…).
   It learned the mechanics but failed on real chat ("बुझिसमा" for `bujhis ma`, made-up spellings).
 - **v2** added real human spellings from [AI4Bharat Aksharantar](https://huggingface.co/datasets/ai4bharat/Aksharantar)
@@ -119,7 +119,9 @@ Sub-60 ms holds for short chat lines; a 150-token paragraph takes ~220 ms.
 
 The web page lets the user edit a wrong output and press **Save fix**. Word-level fixes apply
 instantly (`data/word_overrides.txt`) when the alignment is certain; whole corrected messages go to
-`data/corrections.txt` and get extra weight in the next training run.
+`data/corrections.txt` and get extra weight in the next training run. Word overrides are
+context-free, so words whose meaning depends on context (`ma` = म / -मा, `ho`, `saya` …) are only
+learned through training, never pinned.
 
 ## Evaluation caveats
 
@@ -154,10 +156,15 @@ standard Devanagari with joined postpositions and English words in Devanagari.
 
 ```bash
 ./setup.sh && source .venv/bin/activate
-python generate_dataset.py --train-size 32000      # add data/gemini/ first to reproduce v3/v4
+python generate_dataset.py --train-size 32000      # without data/gemini/ expect roughly v2 quality
 ITERS=3000 ./train_and_fuse.sh                     # ~2.5 h on an M4 for Qwen 0.5B
 python server.py --benchmark --compare
 ```
 
-Other base models:
-`BASE_MODEL=mlx-community/gemma-3-270m-it-qat-4bit NUM_LAYERS=18 ADAPTER_PATH=adapters/g270 FUSED_PATH=models/g270 ./train_and_fuse.sh`
+Other base models (Gemma 1B needs smaller micro-batches and a lower LR on a 16 GB Mac):
+
+```bash
+BASE_MODEL=mlx-community/gemma-3-270m-it-qat-4bit NUM_LAYERS=18 ADAPTER_PATH=adapters/g270 FUSED_PATH=models/g270 ./train_and_fuse.sh
+BASE_MODEL=mlx-community/gemma-3-1b-it-qat-4bit NUM_LAYERS=26 BATCH_SIZE=4 GRAD_ACCUM=4 LEARNING_RATE=5e-5 ADAPTER_PATH=adapters/g1b FUSED_PATH=models/g1b ./train_and_fuse.sh
+python server.py --model models/g270 --benchmark
+```

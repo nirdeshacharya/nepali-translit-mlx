@@ -50,6 +50,10 @@ _ROMAN_TOKEN_RE = re.compile(r"[a-z0-9']+")
 _TRAIL_PUNCT_RE = re.compile(r"^(.*?)([।॥?!,.;:…\"'()]*)$")
 
 
+# Romanised words that map to different Devanagari words depending on context.
+AMBIGUOUS_ROMAN = frozenset({"ma", "ho", "saya", "pani", "k", "ta", "na", "la", "hai", "ni", "ra"})
+
+
 def _split_punct(word: str) -> tuple[str, str]:
     m = _TRAIL_PUNCT_RE.match(word)
     return (m.group(1), m.group(2)) if m else (word, "")
@@ -92,16 +96,19 @@ class Corrections:
 
     def add(self, roman: str, model_out: str, fixed: str) -> list[tuple[str, str]]:
         """Save a corrected message; learn word overrides where the alignment is clear."""
-        roman = normalize_roman(roman)
-        fixed = " ".join(fixed.split())
+        # One record per line, and keep the "|" separators unambiguous.
+        roman = normalize_roman(" ".join(roman.split())).replace("|", " ")
+        fixed = " ".join(fixed.replace("|", " ").split())
         learned: list[tuple[str, str]] = []
         rws = _ROMAN_TOKEN_RE.findall(roman)
         fws = [_split_punct(w)[0] for w in fixed.split()]
         mws = [_split_punct(w)[0] for w in model_out.split()]
-        if len(rws) == len(fws):
-            for i, (r, f) in enumerate(zip(rws, fws)):
-                changed = len(mws) != len(fws) or mws[i] != f
-                if f and changed and self.words.get(r) != f:
+        # Learn a word only when roman, model output and fix line up word for word, so we
+        # know exactly which word was wrong. Context-dependent words (ma = म / -मा) are never
+        # pinned globally; the whole message still goes to corrections.txt for training.
+        if len(rws) == len(fws) == len(mws):
+            for r, f, m in zip(rws, fws, mws):
+                if f and f != m and r not in AMBIGUOUS_ROMAN and self.words.get(r) != f:
                     learned.append((r, f))
         with self._lock:
             self.corrections_file.parent.mkdir(parents=True, exist_ok=True)
@@ -275,7 +282,7 @@ class DraftBuilder:
     def build(self, roman: str) -> str:
         parts = []
         for tok in roman.split():
-            m = _TRAIL_PUNCT_RE.match(tok)
+            m = _ROMAN_PUNCT_RE.match(tok)
             core, punct = (m.group(1), m.group(2)) if m else (tok, "")
             dev = self.lexicon.get(core) or self._rule(core)
             if punct.startswith("..."):
@@ -293,7 +300,7 @@ class DraftBuilder:
         return " ".join(parts)
 
 
-_TRAIL_PUNCT_RE = re.compile(r"^(.*?)([?!,.]*)$")
+_ROMAN_PUNCT_RE = re.compile(r"^(.*?)([?!,.]*)$")  # Latin punctuation in typed input
 _SENTENCE_END_RE = re.compile(r"(?<=[?!.])\s+")
 LONG_LINE_WORDS = 12
 
