@@ -1417,6 +1417,12 @@ def load_gemini(folder: Path) -> tuple[int, int, list[tuple[str, str]], list[str
     return new_words, new_spellings, pairs, sentences
 
 
+def default_chat_dir() -> Path:
+    """Your own data/gemini/ if you have one, else the bundled chat_data/ (rough slurs removed)."""
+    own = Path("data/gemini")
+    return own if any(own.glob("sents_*.txt")) else Path(__file__).resolve().parent / "chat_data"
+
+
 def is_held_out(dev: str, every: int = 10) -> bool:
     """Stable held-out split: the same sentence is always in or out, however the data grows."""
     return int(hashlib.md5(dev.encode("utf-8")).hexdigest(), 16) % every == 0
@@ -1583,8 +1589,9 @@ def main() -> bool:
     ap.add_argument("--aksharantar-sample", type=int, default=80000,
                     help="Aksharantar words sampled for vocabulary examples")
     ap.add_argument("--aksh-ratio", type=float, default=0.10, help="sampling weight of Aksharantar examples")
-    ap.add_argument("--gemini-dir", default="data/gemini",
-                    help="folder with Gemini word lists (words_*.txt) and chat sentences (sents_*.txt)")
+    ap.add_argument("--gemini-dir", default=None,
+                    help="folder with Gemini word lists (words_*.txt) and chat sentences (sents_*.txt); "
+                         "default: data/gemini if present, else the bundled chat_data/")
     ap.add_argument("--no-gemini", action="store_true", help="ignore the Gemini word lists and sentences")
     ap.add_argument("--gem-ratio", type=float, default=0.12,
                     help="sampling weight of Gemini chat sentences with their original romanisation")
@@ -1611,7 +1618,7 @@ def main() -> bool:
     gem_train: list[tuple[str, str]] = []
     gem_valid: list[tuple[str, str]] = []
     if not args.no_gemini:
-        n_words, n_spell, gem_pairs, gem_sents = load_gemini(Path(args.gemini_dir))
+        n_words, n_spell, gem_pairs, gem_sents = load_gemini(Path(args.gemini_dir) if args.gemini_dir else default_chat_dir())
         if gem_pairs or n_words:
             gem_valid = [p for p in gem_pairs if is_held_out(p[1])]
             gem_train = [p for p in gem_pairs if not is_held_out(p[1])]

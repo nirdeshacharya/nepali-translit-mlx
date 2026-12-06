@@ -1,0 +1,157 @@
+छ | cha, xa, chha, x, chh
+छु | chu, xu, chhu
+छौ | chau, xau, chhau, chao
+छस् | chas, xas, chhas, chass
+छन् | chan, xan, chhan
+छैन | chaina, xaina, chhaina, xna, chhina
+छैनन् | chainan, xainan, chhainan
+छैनौ | chainau, xainau, chhainau
+छैनस् | chainas, xainas, chhainas
+छुइनँ | chuina, xuina, chhuina
+छौँ | chau, xau, chhau, chaum
+छ्यौ | chyau, xyau, chhyau
+छे | che, xe, chhe
+छेस् | ches, xes, chhes
+छिन | china, xina, chhina
+छिन् | chin, xin, chhin
+हो | ho, hoo, hoi
+हौ | hau, hao
+होस् | hos, hoss
+हैन | haina, hoina, hna, hain
+हैनन् | hainan, hoinan
+हैनौ | hainau, hoinau
+हैनस् | hainas, hoinas
+हौँ | hau, haum
+होऊ | hou, hoou
+होला | hola, holaa
+होलास् | holas, holaas
+होलान् | holan, holaan
+होलिन् | holin, holeen
+थियो | thiyo, thyo, thiyoo, theo
+थिएँ | thiye, thiye, thie, thiyen
+थियौ | thiyau, thyao, theyau
+थियौँ | thiyau, thiyaum
+थिइन् | thiin, thiyin, theein
+थिइस् | thiis, thiyis
+थिए | thiye, thie, the
+थिएन | thiyena, thiena, thena
+थिएनन् | thiyenan, thienan, thenan
+थिएनौ | thiyenau, thienau
+थिएनस् | thiyenas, thienas
+थियौ होला | thiyau hola, thyao hola
+हुन्थ्यो | hunthyo, huntheo, hunthiyo
+हुन्थे | hunthe, hunthiye
+हुन्थेन | hunthena, hunthiyena
+हुन्छ | huncha, hunxa, hunchha, hunx, hunxaa
+हुन्छु | hunchu, hunxu, hunchhu
+हुन्छौ | hunchau, hunxau, hunchhau
+हुन्छन् | hunchan, hunxan, hunchhan
+हुन्छस् | hunchas, hunxas, hunchhas
+हुँदैन | hudaina, hundaina, hudena
+हुँदैनन् | hudainan, hundainan
+हुँदैनौ | hudainau, hundainau
+हुनुहुन्छ | hunuhuncha, hunuhunxa, hunuhunchha, hunuhunx
+हुनुहुन्थ्यो | hunuhunthyo, hunuhuntheo
+हुनुहुन्न | hunuhunna, hunuhuna
+हुनेछ | hunecha, hunexa, hunechha
+हुनेछन् | hunechan, hunexan, hunechhan
+भएछ | bhaecha, vaexa, bhayexa, vayechha
+भएछौ | bhaechau, vaexau, bhayexau
+भएछन् | bhaechan, vaexan, bhayexan
+नमस्ते | namaste, namastey, nmste
+नमस्कार | namaskar, namaskaar, nmskar
+हजुर | hajur, hjr, hazur
+दर्शन | darshan, darsan
+प्रणाम | pranam, pranaam
+सञ्चै | sanchai, sanjai, sanchai, sanchei
+कस्तो | kasto, ksto
+ठिकै | thikai, thikhai, thikei
+बढिया | badhiya, badiya
+ओइ | oe, oi, oye, oii
+ओ | o, oo, oh
+ए | e, ey, eh, ehh
+एहे | ehe, ehey, eheh
+ओहो | oho, ohho, ohoo
+अहो | aho, ahoo
+अँ | aa, a, ah, aah, umm
+अहँ | aha, ahaa, uhuh
+हँ | ha, haa, hun, huh
+हैन र | haina ra, hoina ra
+है | hai, haii, hei
+नि | ni, nii, nee
+त | ta, tah, t
+पो | po, poo
+रे | re, rey, reh
+ल | la, laa, l
+ल ल | la la, lala, la laa
+लौ | lau, lauu
+लौ न | lau na, launa
+खै | khai, khei, khaii
+खै त | khai ta, khei ta
+अनि | ani, anii
+अनि त | ani ta, anita
+अब | aba, ab, abaa
+अँ त | aa ta, a ta, ah ta
+क्या | kya, kyaa, kyah
+क्यारे | kyare, kyaare, kyarey
+हो र | ho ra, hora
+हो नि | ho ni, honi
+हो त | ho ta, hota
+हो नि त | ho ni ta, honita
+हैन त | haina ta, hoina ta
+सही हो | sahi ho, sai ho, sahi hoo
+ठिक छ | thik cha, thik xa, thik chha, thik x
+ठिकै छ | thikai cha, thikai xa, thikai chha
+के छ | ke cha, k xa, k cha, ke xa, k x
+के छ खबर | ke cha khabar, k xa khabar, k cha khabar
+सञ्चै छौ | sanchai chau, sanchai xau, sanjai xau
+सञ्चै हुनुहुन्छ | sanchai hunuhuncha, sanchai hunuhunxa
+फेरि भेटौँला | pheri bhetaula, feri vetaula, feri bhetaula
+शुभ रात्री | subha ratri, shubha ratri, subharatri
+शुभ प्रभात | subha prabhat, shubha prabhat
+शुभ दिन | subha din, shubha din
+बिदा | bida, bidaa, vida
+यार | yaar, yar, yarr
+साथी | sathi, saathee, sathee
+भाइ | bhai, vai, bhaai
+बहिनी | bahini, baini, bahinee
+दाइ | dai, daai, daju
+दिदी | didi, dd, didee
+सोल्टी | solti, soltee
+सोल्टिनी | soltini, soltinee
+बुढा | budha, buda
+बुढी | budhi, budi
+माया | maya, mayaa
+मुटु | mutu, mutuu
+बाबु | babu, baabu
+नानी | nani, naani
+हजुरबुबा | hajurbuba, hajurbuwa, hajurba
+हजुरआमा | hajuraama, hajurama
+धन्यवाद | dhanyabad, dhanyawad, dhanyabaad
+स्वागत | swagat, swaagat
+माफ | maf, maaf
+कृपया | kripaya, kripya, kirpaya
+बधाई | badhai, badhaai, vadai
+शुभकामना | subhakamana, shubhakamana, subhakamanaa
+आम्मै | ammai, aammai, amai
+आम्मामा | ammama, aammama
+बाफ रे | baf re, bap re, bafre
+बिचरा | bichara, bicharaa, vichara
+कठै | kathai, kathei, kathaii
+छि | chi, chhi, chii
+थुक्क | thukka, thuka
+वा वा | wa wa, wah wah, wawa
+स्याबास | syabas, shabas, syabaas
+अरे | are, arey, arrey
+हेर | her, hera
+हेर न | hera na, herna
+सुन | sun, suna
+सुन न | suna na, sunna
+भन | bhan, bhana, vana
+भन न | bhana na, vanna, bhanna
+बुझ्यौ | bujhyau, bujheu, bujhyo
+बुझेँ | bujhe, bujhey, bujhen
+थाहा छ | thaha cha, tha xa, thaha xa, tha x
+थाहा छैन | thaha chaina, tha xaina, thaha xaina, tha xna
+मजा | maja, majja, majaa
+झ्याउ | jhyau, jhyaau, jhau

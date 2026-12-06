@@ -12,8 +12,9 @@ standalone 4-bit model (~276 MB on disk, ~400 MB peak RAM). A warm FastAPI daemo
 a shell script lets you bind it to a global hotkey.
 
 **See [FINDINGS.md](FINDINGS.md)** for results across all versions and base models, what worked,
-and evaluation caveats. Model weights, downloaded corpora and the Gemini-generated chat data are
-not included; the scripts re-create everything except the Gemini data.
+and evaluation caveats. The chat training data is in [`chat_data/`](chat_data/README.md) (with
+rough slurs removed); model weights and downloaded corpora are not included, and the scripts
+re-create them.
 
 ## Requirements
 
@@ -63,6 +64,8 @@ curl -s localhost:8765/transliterate -H 'Content-Type: application/json' -d '{"t
 | `train_and_fuse.sh` | `mlx_lm lora` fine-tune, then `mlx_lm fuse` into `models/nepali-translit-0.5b` |
 | `server.py` | Warm daemon (`POST /transliterate`), benchmark, one-shot CLI |
 | `macos_shortcut.sh` | Hotkey glue: Automator / Raycast / Karabiner / Shortcuts |
+| `eval.py` | Scores model folders on the held-out chat messages (the FINDINGS.md test set) |
+| `chat_data/` | Chat words and messages used for v3/v4 training and the test set |
 | `tunnel.sh` | Share the server over HTTPS (free Cloudflare quick tunnel) with an access key |
 
 ## 1. Dataset (`generate_dataset.py`)
@@ -83,9 +86,10 @@ Sources:
 4. **AI4Bharat Aksharantar** (Nepali, CC BY 4.0): real human romanisations of ~2.4 M words,
    downloaded automatically (`nep.zip`, ~70 MB) into `data/aksharantar/`. Spellings that clash
    with the curated chat lexicon are skipped. `--no-aksharantar` turns it off.
-5. **Optional chat data in `data/gemini/`** (`words_*.txt`, `sents_*.txt`; the format is in
-   [FINDINGS.md](FINDINGS.md)). This was the biggest accuracy gain, but the files are not in this
-   repository. Without them the generator still runs and gives roughly v2 quality.
+5. **Chat data in [`chat_data/`](chat_data/README.md)**: 2,132 chat words and slang entries and
+   2,687 realistic chat messages generated with Gemini, with rough slurs removed. This was the
+   biggest accuracy gain. A `data/gemini/` folder of your own takes its place if present;
+   `--gemini-dir` picks another, `--no-gemini` skips it.
 6. **Your saved fixes** (`data/corrections.txt`, `data/word_overrides.txt`, see section 6).
 
 **Noisy reverse transliterator.** The generator romanises each Devanagari sentence with a randomly
@@ -209,7 +213,7 @@ training seeds, so on 8 unseen chat sentences v2 was also clearly better than v1
 perfect: typical remaining slips are `hijo ma` → `म` (should be `मा`), `gako` → `गको`,
 `na gar` → `न गर`, and an occasional extra sentence break.
 
-**v3: + Gemini chat vocabulary.** `data/gemini/` (not included in this repository; see [FINDINGS.md](FINDINGS.md)) holds 2,155 chat words and slang entries
+**v3: + Gemini chat vocabulary.** The chat data (now in `chat_data/`) held 2,155 chat words and slang entries
 (9 categories) and 480 realistic chat messages collected from Gemini; `generate_dataset.py` merges
 them automatically (`--no-gemini` to skip). On the 48 held-out Gemini chat messages, v3 has a
 character error rate of 8.8% vs 14.5% for v2, with 14/48 exact matches vs 6/48. Typical fixes:

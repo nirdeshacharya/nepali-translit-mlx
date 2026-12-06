@@ -1,0 +1,189 @@
+फोन | phone, phn, fone, phon
+मोबाइल | mobile, mbl, mob, mobail
+कल | call, cal, kl
+मिस कल | missed call, miss call, mis call, miscal, miss cal
+म्यासेज | message, msg, msj, messege, massage
+अनलाइन | online, onln, onlin
+अफलाइन | offline, offln, ofline
+स्ट्याटस | status, stts, staus
+स्टोरी | story, stry, stori
+पोस्ट | post, pst
+फोटो | photo, foto, phto
+पिक | pic, pik, pc
+सेल्फी | selfie, selfi, slfi
+भिडियो | video, vdo, vid, vedio
+लाइभ | live, lv, laiv
+लाइक | like, lk, lyk
+कमेन्ट | comment, cmnt, cmt, coment
+सेयर | share, shr, sare
+फलो | follow, flw, follo
+ट्याग | tag, tg
+ग्रुप | group, grp, grup
+च्याट | chat, cht
+रिप्लाई | reply, rply, rpl, replai
+सिन | seen, sn
+ब्लक | block, blk, blok
+अनफ्रेन्ड | unfriend, unfrnd, unfrend
+रिचार्ज | recharge, rchrg, richarge
+डाटा | data, dta
+वाइफाई | wifi, wi-fi, waifai
+नेट | net, nt
+ल्यापटप | laptop, lptp, laptp
+चार्जर | charger, chrgr, charjr
+ब्याट्री | battery, btry, batry, batery
+कलेज | college, clz, clg, colg
+स्कुल | school, scl, skul, schol
+क्लास | class, cls, clas
+एक्जाम | exam, exm, xam
+रिजल्ट | result, rslt, reslt
+ट्युसन | tuition, tution, tusn
+असाइनमेन्ट | assignment, asgnmnt, assgnmt, asignmnt
+अफिस | office, ofc, ofis, offc
+बस | boss, bos
+स्यालरी | salary, slry, salry
+जब | job, jb
+इन्टरभ्यु | interview, intrvw, intrvu
+भिसा | visa, vsa
+अब्रोड | abroad, abrd
+गाडी | bus, bs
+बाइक | bike, bk, byk
+स्कुटी | scooty, scuti, skuti
+ट्याक्सी | taxi, txi, taksi
+टिकट | ticket, tkt, tikt
+पार्टी | party, prty, parti
+बर्थडे | birthday, bday, bdy, brthdy, b'day
+केक | cake, ck, kek
+गिफ्ट | gift, gft
+मुभी | movie, mvi, movi, muvie
+गीत | song, sng
+गेम | game, gm, gem
+म्याच | match, mtch
+टिम | team, tm, tim
+जिम | gym, jm
+हस्पिटल | hospital, hsptl, hospitl
+डाक्टर | doctor, dr, dctr, daktar
+औषधि | medicine, med, mdcn
+बजार | market, mrkt, mkt
+सपिङ | shopping, shpng, shoping
+अनलाइन अर्डर | online order, onln order, online ordr
+डेलिभरी | delivery, dlvry, delivry
+सरी | sorry, sry, sori, srry
+थ्याङ्क यु | thank you, tq, ty, thank u, thnku, thnx, thanks
+प्लिज | please, plz, pls, plss, pliz
+ओके | ok, okay, k, kk, oky
+हेलो | hello, hlo, hlww, helo
+बाई | bye, by, byee, bai
+मिस यु | miss you, miss u, mis u, msu
+लभ यु | love you, love u, luv u, lv u
+गुड नाइट | good night, gn, gud nyt, gud n8, good nyt
+गुड मर्निङ | good morning, gm, gud mrng, gud morning
+ब्रो | bro, br
+सिस | sis, ss
+डुड | dude, dud
+क्रस | crush, crsh
+सिङ्गल | single, sngl, singl
+सेटिङ | setting, stng, seting
+प्रपोज | propose, prps, propos
+ब्रेकअप | breakup, brkup, break up
+डेट | date, dt
+क्युट | cute, ct, qute, kiut
+स्मार्ट | smart, smrt
+ह्यान्डसम | handsome, hndsm, handsom
+हट | hot, ht
+कुल | cool, cl, kul
+चिल | chill, chl, chil
+स्याड | sad, sd
+ह्याप्पी | happy, hpy, hapi
+बिजी | busy, bzy, bsy, bizi
+फ्री | free, fr, fri
+लेट | late, lt
+टाइम | time, tym, tm
+स्योर | sure, sur, shure
+फिक्स | fix, fx, fiks
+टेन्सन | tension, tnsn, tensn, tenson
+प्लान | plan, pln
+मुड | mood, md, mud
+भाइब | vibe, vb, vaib
+सिन | scene, scn
+टाइमपास | timepass, tympass, tympas, time pass
+एटिट्युड | attitude, attitud, atitude
+स्टाइल | style, styl, stail
+फेसन | fashion, fashn, fesn
+प्रोफाइल | profile, prfl, profil
+पासवर्ड | password, pswd, pwd, pasword
+अकाउन्ट | account, acc, acnt, acount
+अपडेट | update, updt, updat
+डाउनलोड | download, dwnld, downld
+स्क्रिनसट | screenshot, ss, scrnsht
+लिङ्क | link, lnk
+नोटिफिकेसन | notification, notifi, notfcn
+च्यानल | channel, chnl, chanel
+सब्स्क्राइब | subscribe, sub, sbscrb
+भ्युज | views, vws, view
+ट्रेन्डिङ | trending, trndng, trendng
+भाइरल | viral, vrl, vairal
+रिल्स | reels, rls, reel
+टिकटक | tiktok, tik tok, tt
+इन्स्टा | insta, ig, instagram
+फेसबुक | facebook, fb, fcbk
+मेसेन्जर | messenger, msngr, mesngr
+ह्वाट्सएप | whatsapp, wp, whtsp, wtsapp
+युट्युब | youtube, yt, utube
+गुगल | google, ggl, gogle
+इमेल | email, mail, eml
+लोकेसन | location, loc, locatn
+अर्डर | order, ordr
+पेमेन्ट | payment, pymnt, paymnt
+इसेवा | esewa, e-sewa
+खल्ती | khalti, khlti
+बैंक | bank, bnk
+ब्यालेन्स | balance, blnc, balnc
+ट्रान्सफर | transfer, trnsfr
+कार्ड | card, crd
+पिन | pin, pn
+कोड | code, cd
+ओटीपी | otp, o.t.p
+सिम | sim, sm
+नेटवर्क | network, ntwrk, netwrk
+सिग्नल | signal, sgnl
+हटस्पट | hotspot, htspt
+ब्लुटुथ | bluetooth, bt, blutooth
+इयरफोन | earphone, erphn, earphn
+हेडफोन | headphone, hdphn
+स्पिकर | speaker, spkr
+स्क्रिन | screen, scrn
+क्यामेरा | camera, cam, camra
+फ्ल्यास | flash, flsh
+स्टोरेज | storage, strg
+मेमोरी | memory, mmry
+एप्लिकेसन | app, apps, ap
+सफ्टवेयर | software, sftwr
+हार्डवेयर | hardware, hrdwr
+प्रिन्ट | print, prnt
+स्क्यान | scan, scn
+फाइल | file, fl
+फोल्डर | folder, fldr
+नोट्स | notes, nts, note
+होमवर्क | homework, hw, h.w, homwrk
+प्रोजेक्ट | project, prjct, projct
+प्रेजेन्टेसन | presentation, ppt, prsntn
+सेमिनार | seminar, smnr
+होलिडे | holiday, hldy, holidy
+भ्याकेसन | vacation, vctn, vacatn
+ट्रिप | trip, trp
+टुर | tour, tur
+होटेल | hotel, htl
+रेस्टुरेन्ट | restaurant, restro, rstrnt
+क्याफे | cafe, cfe
+मेनु | menu, mnu
+बिल | bill, bl
+टिप | tip, tp
+डिस्काउन्ट | discount, dscnt, discnt
+अफर | offer, ofr
+सेल | sale, sl
+ब्रान्ड | brand, brnd
+क्वालिटी | quality, qlty, qualty
+साइज | size, sz
+कलर | color, clr, colour
+डिजाइन | design, dsgn, desgn
+प्राइस | price, prc

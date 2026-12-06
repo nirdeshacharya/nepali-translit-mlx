@@ -126,7 +126,9 @@ learned through training, never pinned.
 ## Evaluation caveats
 
 - **The 198 test messages and their references were written by an LLM (Gemini)**, in the same
-  style as the training messages (held out by a stable hash, never trained on). They are realistic
+  style as the training messages (held out by a stable hash, never trained on). They are in
+  `chat_data/` (none were among the removed slur lines), and `python eval.py <model folders>`
+  reproduces the CER and exact-match numbers above. They are realistic
   but not real user data, and the references carry Gemini's spelling and spacing habits
   (e.g. `अस्तिनै` vs `अस्ति नै`, `आउँदै छु` vs `आउँदैछु`), which count as errors here.
 - The **11-sentence benchmark** is hand-written and small; v4 scores 5/11 exact on it, mostly due
@@ -140,25 +142,25 @@ learned through training, never pinned.
 | Hand-written seed sentences and lexicon (`generate_dataset.py`) | core examples, including informal and vulgar slang | this repo |
 | [Nepali Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) (`20231101.ne`) | formal sentences | CC BY-SA 4.0 |
 | [AI4Bharat Aksharantar](https://huggingface.co/datasets/ai4bharat/Aksharantar) (Nepali) | real romanised spellings | CC BY 4.0 |
-| Gemini-generated chat words and messages | v3/v4 chat data and the test set | **not included in this repo** |
+| Gemini-generated chat words and messages ([`chat_data/`](chat_data/README.md)) | v3/v4 chat data and the test set | included, with 57 lines of rough slurs removed |
 | [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | base model | Apache 2.0 |
 | [Gemma 3](https://ai.google.dev/gemma) | experiments | Gemma Terms of Use |
 
 The downloaded corpora, generated training files and model weights are not committed; the scripts
-re-create them. To rebuild the chat data, put files in `data/gemini/`:
-`words_*.txt` with lines `देवनागरी | spelling1, spelling2` and `sents_*.txt` with lines
-`roman as typed ||| देवनागरी`. The collection prompt asked for ~150 realistic messages per theme,
-"exactly as Nepali people type them on Messenger/WhatsApp/TikTok", with messy romanisation
-(`xa/cha/chha`, `k` for के, dropped vowels, merged particles, `ma` both as म and -मा) and correct
-standard Devanagari with joined postpositions and English words in Devanagari.
+re-create them. The chat data is in `chat_data/` (`words_*.txt`: `देवनागरी | spelling1, spelling2`;
+`sents_*.txt`: `roman as typed ||| देवनागरी`). It was collected by asking Gemini for ~150 realistic
+messages per theme, "exactly as Nepali people type them on Messenger/WhatsApp/TikTok", with messy
+romanisation (`xa/cha/chha`, `k` for के, dropped vowels, merged particles, `ma` both as म and -मा)
+and correct standard Devanagari with joined postpositions and English words in Devanagari.
 
 ## Reproduce
 
 ```bash
 ./setup.sh && source .venv/bin/activate
-python generate_dataset.py --train-size 32000      # without data/gemini/ expect roughly v2 quality
+python generate_dataset.py --train-size 32000      # uses chat_data/ automatically
 ITERS=3000 ./train_and_fuse.sh                     # ~2.5 h on an M4 for Qwen 0.5B
 python server.py --benchmark --compare
+python eval.py models/nepali-translit-0.5b         # CER / exact match on the held-out chat messages
 ```
 
 Other base models (Gemma 1B needs smaller micro-batches and a lower LR on a 16 GB Mac):
