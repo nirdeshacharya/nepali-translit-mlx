@@ -11,6 +11,8 @@ maile astinai achi khako bhaneko talai maile birseko chaina bujhis ma talai chod
 Everything ran on one **MacBook Pro M4, 16 GB**, with [MLX](https://github.com/ml-explore/mlx) and
 `mlx-lm` 0.32 (LoRA fine-tuning, then fusing the adapter into a standalone 4-bit model).
 
+The trained model is on Hugging Face: [nirdeshacharya/nepali-translit-0.5b-mlx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-mlx).
+
 ## TL;DR
 
 1. **Data quality beat model choice.** Going from synthetic data (v1) to realistic chat messages

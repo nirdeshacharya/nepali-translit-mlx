@@ -16,6 +16,17 @@ and evaluation caveats. The chat training data is in [`chat_data/`](chat_data/RE
 rough slurs removed); model weights and downloaded corpora are not included, and the scripts
 re-create them.
 
+## Just want to use it?
+
+The trained model (v4) is on Hugging Face:
+[nirdeshacharya/nepali-translit-0.5b-mlx](https://huggingface.co/nirdeshacharya/nepali-translit-0.5b-mlx).
+Skip training and run:
+
+```bash
+./setup.sh && source .venv/bin/activate
+python server.py --model nirdeshacharya/nepali-translit-0.5b-mlx
+```
+
 ## Requirements
 
 - Apple Silicon Mac (M1 or later), macOS 14+

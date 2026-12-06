@@ -372,7 +372,15 @@ class Transliterator:
 
         self.model, self.tokenizer = load(self.model_path)
         self._eos = set(getattr(self.tokenizer, "eos_token_ids", None) or [self.tokenizer.eos_token_id])
-        self.drafter = DraftBuilder.from_paths(Path(self.model_path) / "draft_lexicon.json",
+        model_dir = Path(self.model_path)
+        if not model_dir.is_dir():
+            # A Hugging Face repo id: mlx_lm.load has already downloaded it to the local cache.
+            try:
+                from huggingface_hub import snapshot_download
+                model_dir = Path(snapshot_download(self.model_path, local_files_only=True))
+            except Exception:
+                pass
+        self.drafter = DraftBuilder.from_paths(model_dir / "draft_lexicon.json",
                                                ROOT / "data" / "draft_lexicon.json")
 
         # Shared prompt prefix = longest common prefix of two different prompts.
