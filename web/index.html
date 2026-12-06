@@ -104,25 +104,35 @@ function buildDraft(roman) {
 }
 
 // ---------- download with progress + Cache API ----------
-async function fetchCached(url, onProgress) {
-  const cache = "caches" in self ? await caches.open(CACHE) : null;
-  const hit = cache && await cache.match(url);
-  if (hit) { onProgress?.(1); return hit.arrayBuffer(); }
+// Phones kill a tab that uses too much memory, so the model is never held twice: the download
+// streams straight into Cache Storage, and is read back once as a single buffer.
+async function download(url, onProgress) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`download failed (${res.status}) for ${url}`);
   const total = +res.headers.get("content-length") || 0;
-  const reader = res.body.getReader();
-  const chunks = []; let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value); got += value.length;
-    if (total) onProgress?.(got / total, got);
+  let got = 0;
+  const counted = res.body.pipeThrough(new TransformStream({
+    transform(chunk, ctl) { got += chunk.length; if (total) onProgress?.(got / total, got); ctl.enqueue(chunk); },
+  }));
+  return new Response(counted, { headers: { "content-type": "application/octet-stream" } });
+}
+async function fetchBytes(url, onProgress) {
+  const cache = "caches" in self ? await caches.open(CACHE) : null;
+  if (cache) {
+    let hit = await cache.match(url);
+    if (!hit) {
+      try {
+        await cache.put(url, await download(url, onProgress));
+        hit = await cache.match(url);
+      } catch (e) { console.warn("could not store in Cache Storage:", e); }
+    }
+    if (hit) { onProgress?.(1); return new Uint8Array(await hit.arrayBuffer()); }
   }
-  const buf = new Uint8Array(got); let o = 0;
-  for (const c of chunks) { buf.set(c, o); o += c.length; }
-  if (cache) { try { await cache.put(url, new Response(buf)); } catch (e) { console.warn("cache put failed", e); } }
-  return buf.buffer;
+  return new Uint8Array(await (await download(url, onProgress)).arrayBuffer());
+}
+async function keepStored() {
+  // Ask the browser not to evict the model under storage pressure (granted silently by most).
+  try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {}
 }
 
 // ---------- model ----------
@@ -249,24 +259,28 @@ async function main() {
     env.remoteHost = HOST;
     tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
     eos = new Set(["<|im_end|>", "<|endoftext|>"].map((t) => tokenizer.encode(t, { add_special_tokens: false })[0]));
-    lexicon = JSON.parse(new TextDecoder().decode(await fetchCached(`${BASE}/draft_lexicon.json`)));
+    lexicon = JSON.parse(new TextDecoder().decode(await fetchBytes(`${BASE}/draft_lexicon.json`)));
 
     setStatus("Downloading model…");
-    const buf = await fetchCached(`${BASE}/${ONNX_FILE}`, (f, got) => {
+    let buf = await fetchBytes(`${BASE}/${ONNX_FILE}`, (f, got) => {
       $("prog").value = f;
       setStatus(got ? `Downloading model… ${Math.round(got / 1e6)} MB (${Math.round(f * 100)}%), only on the first visit` : "Loading model from cache…");
     });
+    keepStored();
     setStatus("Starting the model…");
     const want = params.get("ep");
     const eps = want ? [want] : ("gpu" in navigator ? ["webgpu", "wasm"] : ["wasm"]);
     let lastErr;
     for (const ep of eps) {
       try {
-        session = await ort.InferenceSession.create(buf, { executionProviders: [ep], graphOptimizationLevel: "all" });
+        // No memory arena / pattern planning on WASM: lower peak memory, which matters on phones.
+        session = await ort.InferenceSession.create(buf, { executionProviders: [ep], graphOptimizationLevel: "all",
+                                                            enableCpuMemArena: ep !== "wasm", enableMemPattern: ep !== "wasm" });
         $("backend").textContent = ep === "webgpu" ? "WebGPU" : "WebAssembly";
         break;
       } catch (e) { lastErr = e; console.warn(ep, "failed:", e); }
     }
+    buf = null;  // the runtime has its own copy now; let the browser free ours
     if (!session) throw lastErr;
     await generateLine("k cha");  // warm-up
     $("loadbox").hidden = true;
@@ -274,7 +288,7 @@ async function main() {
     $("in").focus();
   } catch (e) {
     console.error(e);
-    setStatus("Could not start: " + e.message + ". Try a recent Chrome, Edge or Safari on a computer.");
+    setStatus("Could not start: " + e.message + ". Try a recent Chrome, Edge or Safari on a computer. On phones the model may need more memory than the browser allows.");
   }
 }
 
